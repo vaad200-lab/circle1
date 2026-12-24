@@ -1,0 +1,31 @@
+name: Build PS1 game
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          wget -q https://github.com/Lameguy64/PSn00bSDK/releases/download/v0.24/PSn00bSDK-0.24-Linux.zip
+          unzip -q PSn00bSDK-0.24-Linux.zip -d "$RUNNER_TEMP/sdk"
+
+      - name: Build
+        run: |
+          SDK=$(dirname "$(dirname "$(find "$RUNNER_TEMP/sdk" -type d -name libpsn00b | head -n1)")")
+          chmod -R +x "$SDK"
+          export PATH="$SDK/bin:$PATH"
+          export PSN00BSDK_LIBS="$SDK/lib/libpsn00b"
+          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PSN00BSDK_LIBS/cmake/sdk.cmake"
+          cmake --build build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circle-game
+          path: |
+            build/circle.bin
+            build/circle.cue
